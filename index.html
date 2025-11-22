@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>JuriPredictor – Mapa de riesgo para juicios</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <!-- Chart.js para gráficos -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e5e7eb;
+    }
+    header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid #1f2937;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: radial-gradient(circle at top left, #1d4ed8, #020617);
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+    header span {
+      font-size: 0.8rem;
+      color: #9ca3af;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 0.25rem 0.75rem;
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid #1d4ed8;
+      font-size: 0.75rem;
+    }
+
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 2.5rem;
+    }
+
+    /* Intro */
+    .intro-section {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    @media (max-width: 960px) {
+      .intro-section {
+        grid-template-columns: 1fr;
+      }
+    }
+    .intro-card {
+      background: #020617;
+      border-radius: 1rem;
+      padding: 1.25rem 1.5rem;
+      border: 1px solid #1f2937;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .intro-card h2 {
+      margin-top: 0;
+      font-size: 1.3rem;
+      margin-bottom: 0.5rem;
+    }
+    .intro-card p {
+      font-size: 0.85rem;
+      color: #e5e7eb;
+      margin-top: 0.25rem;
+      line-height: 1.4;
+    }
+    .intro-subtitle {
+      font-size: 0.9rem;
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    .intro-list {
+      margin: 0.5rem 0 0;
+      padding-left: 1.1rem;
+      font-size: 0.85rem;
+      color: #e5e7eb;
+    }
+    .intro-list li {
+      margin-bottom: 0.25rem;
+    }
+    .intro-tagline {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-top: 0.5rem;
+    }
+    .btn-demo {
+      margin-top: 1rem;
+      border-radius: 0.9rem;
+      border: none;
+      padding: 0.75rem 1.2rem;
+      background: linear-gradient(to right, #22c55e, #1d4ed8);
+      color: #f9fafb;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .btn-demo span.icon {
+      font-size: 1.1rem;
+    }
+
+    .intro-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.7rem;
+      border: 1px solid #1f2937;
+      background: rgba(15,23,42,0.6);
+      color: #9ca3af;
+      margin-bottom: 0.75rem;
+    }
+    .intro-badge .dot {
+      width: 0.4rem;
+      height: 0.4rem;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+
+    .intro-side-title {
+      font-size: 0.95rem;
+      margin: 0 0 0.4rem;
+      font-weight: 600;
+    }
+    .intro-side-sub {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin: 0 0 0.5rem;
+    }
+    .intro-side-block {
+      margin-bottom: 0.9rem;
+    }
+    .intro-side-list {
+      padding-left: 1.1rem;
+      font-size: 0.8rem;
+      color: #e5e7eb;
+      margin: 0.2rem 0 0.4rem;
+    }
+
+    /* Demo */
+    .demo-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+    }
+    .demo-subtitle {
+      font-size: 0.8rem;
+      color: #9ca3af;
+      margin-bottom: 0.75rem;
+    }
+    .demo-section {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.4fr);
+      gap: 1.5rem;
+    }
+    @media (max-width: 960px) {
+      .demo-section {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: #020617;
+      border-radius: 1rem;
+      padding: 1rem 1.25rem;
+      border: 1px solid #1f2937;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .card h2 {
+      margin-top: 0;
+      font-size: 1rem;
+      margin-bottom: 0.5rem;
+    }
+    .card small {
+      color: #9ca3af;
+    }
+
+    .toggle-mode {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+      margin-top: 0.35rem;
+    }
+    .toggle-mode button {
+      flex: 1;
+      padding: 0.5rem 0.75rem;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #e5e7eb;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .toggle-mode button.active {
+      background: #1d4ed8;
+      border-color: #2563eb;
+    }
+    label {
+      display: block;
+      font-size: 0.8rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.25rem;
+      color: #9ca3af;
+    }
+    textarea, select, input[type="text"] {
+      width: 100%;
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      background: #020617;
+      color: #e5e7eb;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+      resize: vertical;
+      min-height: 70px;
+    }
+    textarea {
+      min-height: 150px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-top: 0.25rem;
+      margin-bottom: 0.35rem;
+    }
+    .chip {
+      font-size: 0.7rem;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      border: 1px solid #4b5563;
+      color: #9ca3af;
+    }
+    .btn-primary {
+      margin-top: 0.75rem;
+      width: 100%;
+      border-radius: 0.75rem;
+      border: none;
+      padding: 0.6rem 0.75rem;
+      background: linear-gradient(to right, #1d4ed8, #22c55e);
+      color: white;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+    }
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    .badge-risk {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      border-radius: 999px;
+      padding: 0.2rem 0.6rem;
+      font-size: 0.75rem;
+      border: 1px solid #4b5563;
+      margin-top: 0.25rem;
+    }
+    .dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 999px;
+      background: #22c55e;
+    }
+    .risk-medio .dot { background: #eab308; }
+    .risk-alto .dot { background: #ef4444; }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.75rem;
+      margin-top: 0.75rem;
+    }
+    .summary-item {
+      background: #020617;
+      border-radius: 0.75rem;
+      padding: 0.5rem 0.75rem;
+      border: 1px solid #111827;
+    }
+    .summary-item span {
+      display: block;
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+    .summary-item strong {
+      font-size: 0.95rem;
+    }
+    .summary-item small {
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+
+    .section-title {
+      font-size: 0.9rem;
+      margin: 0.75rem 0 0.25rem;
+      font-weight: 600;
+    }
+    .section-subtitle {
+      font-size: 0.75rem;
+      color: #9ca3af;
+      margin-bottom: 0.5rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      margin-top: 0.25rem;
+    }
+    th, td {
+      border-bottom: 1px solid #1f2937;
+      padding: 0.25rem 0.35rem;
+      text-align: left;
+    }
+    th {
+      color: #9ca3af;
+      font-weight: 500;
+      background: #020617;
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    .table-wrapper {
+      max-height: 190px;
+      overflow: auto;
+      border-radius: 0.75rem;
+      border: 1px solid #111827;
+      background: #020617;
+      margin-top: 0.35rem;
+    }
+    .tag {
+      display: inline-block;
+      padding: 0.05rem 0.4rem;
+      border-radius: 999px;
+      font-size: 0.65rem;
+      border: 1px solid #374151;
+      color: #9ca3af;
+    }
+    .pill-soft {
+      display: inline-block;
+      padding: 0.1rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      border: 1px solid #1f2937;
+      background: rgba(15,23,42,0.6);
+      color: #9ca3af;
+    }
+    .cases-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.4rem;
+    }
+    .case-card {
+      border-radius: 0.75rem;
+      border: 1px solid #1f2937;
+      padding: 0.45rem 0.6rem;
+      background: #020617;
+    }
+    .case-card h4 {
+      margin: 0 0 0.15rem;
+      font-size: 0.8rem;
+    }
+    .case-card p {
+      margin: 0.1rem 0;
+      font-size: 0.7rem;
+      color: #9ca3af;
+    }
+    .chips-inline {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-top: 0.2rem;
+    }
+    .chips-inline span {
+      padding: 0.05rem 0.35rem;
+      border-radius: 999px;
+      border: 1px solid #374151;
+      font-size: 0.65rem;
+      color: #9ca3af;
+    }
+    .note {
+      font-size: 0.7rem;
+      color: #9ca3af;
+      margin-top: 0.4rem;
+    }
+    .highlight {
+      color: #22c55e;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>JuriPredictor</h1>
+      <span>Mapa de riesgo para juicios · Demo con ejemplos laborales</span>
+    </div>
+    <div class="pill">
+      Versión demo · Datos simulados
+    </div>
+  </header>
+
+  <main>
+    <!-- INTRO -->
+    <section class="intro-section">
+      <div class="intro-card">
+        <div class="intro-badge">
+          <span class="dot"></span>
+          <span>Explicado en fácil</span>
+        </div>
+        <h2>Entendé el riesgo de tus juicios mirando el pasado</h2>
+        <p class="intro-subtitle">
+          JuriPredictor es una herramienta que analiza <strong>juicios en general</strong> a partir de lo que pasó en casos anteriores. No reemplaza al juez ni al abogado: te ayuda a entender el riesgo, usando el historial de fallos como mapa.
+        </p>
+        <p>
+          ¿Cómo funciona para vos?
+        </p>
+        <ul class="intro-list">
+          <li>Cargás el texto de una demanda o una descripción del caso.</li>
+          <li>Elegís si querés fijar un juzgado concreto o comparar entre varios.</li>
+          <li>El sistema arma un informe visual con probabilidades, rangos de montos y ejemplos de casos parecidos.</li>
+        </ul>
+        <p class="intro-tagline">
+          En esta demo usamos <strong>ejemplos del fuero laboral</strong>, pero la lógica puede aplicarse también a juicios civiles, comerciales u otros fueros donde exista buena base de sentencias.
+        </p>
+
+        <button class="btn-demo" id="btnDemoIntro">
+          <span class="icon">▶</span>
+          <span>Probar la demo</span>
+        </button>
+      </div>
+
+      <div class="intro-card">
+        <div class="intro-side-block">
+          <p class="intro-side-title">¿En qué juicios se puede usar?</p>
+          <p class="intro-side-sub">El motor está pensado para cualquier fuero con suficiente jurisprudencia:</p>
+          <ul class="intro-side-list">
+            <li>Juicios laborales.</li>
+            <li>Juicios civiles (por daños, contratos, accidentes, etc.).</li>
+            <li>Juicios comerciales (cobro de pesos, incumplimientos, etc.).</li>
+            <li>Otros procesos donde haya historial de sentencias.</li>
+          </ul>
+        </div>
+
+        <div class="intro-side-block">
+          <p class="intro-side-title">Qué hace JuriPredictor</p>
+          <ul class="intro-side-list">
+            <li>Lee tu demanda o resumen de caso.</li>
+            <li>La compara con juicios anteriores (en la versión real).</li>
+            <li>Estima probabilidades de distintos resultados.</li>
+            <li>Muestra cómo suelen resolver distintos juzgados.</li>
+            <li>Propone líneas estratégicas según seas actor o demandado.</li>
+          </ul>
+        </div>
+
+        <div class="intro-side-block">
+          <p class="intro-side-title">Qué NO hace</p>
+          <ul class="intro-side-list">
+            <li>No da un veredicto ni reemplaza al juez.</li>
+            <li>No sustituye el análisis profesional del abogado.</li>
+            <li>No garantiza resultados reales.</li>
+            <li>No usa información secreta: se apoya en sentencias y datos disponibles.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section id="demo">
+      <div class="demo-title">Probar la demo interactiva</div>
+      <div class="demo-subtitle">
+        Esta demo muestra el tipo de informe que podría generar JuriPredictor: cargás un caso, elegís (o no) un juzgado y el sistema simula un informe con probabilidades, comparaciones y ejemplos de casos similares. Los datos son simulados; el formato es el que se usaría con jurisprudencia real.
+      </div>
+
+      <section class="demo-section">
+        <!-- LADO IZQUIERDO: CARGA DE CASO -->
+        <section class="card">
+          <h2>1. Configurar caso</h2>
+          <small>Elegí el modo de análisis, cargá la demanda o un resumen del conflicto y simulá un informe de riesgo.</small>
+
+          <!-- Modo con / sin juzgado -->
+          <div class="section-title">Modo de análisis</div>
+          <div class="toggle-mode">
+            <button id="btnSinJuzgado" class="active">Sin juzgado</button>
+            <button id="btnConJuzgado">Con juzgado</button>
+          </div>
+
+          <label for="rol">Rol del cliente</label>
+          <select id="rol">
+            <option value="demandado">Demandado (parte demandada)</option>
+            <option value="actor">Actor (parte actora)</option>
+          </select>
+
+          <label for="juzgadoSelect">Juzgado (solo modo con juzgado)</label>
+          <select id="juzgadoSelect" disabled>
+            <option value="">— Seleccionar —</option>
+            <option value="JL1">Juzgado Laboral N° 1 – Neuquén</option>
+            <option value="JL2">Juzgado Laboral N° 2 – Neuquén</option>
+            <option value="JL3">Juzgado Laboral N° 3 – Neuquén</option>
+            <option value="JL4">Juzgado Laboral N° 4 – Neuquén</option>
+            <option value="JL5">Juzgado Laboral N° 5 – Neuquén</option>
+            <option value="JL6">Juzgado Laboral N°  6 – Neuquén</option>
+          </select>
+
+          <label for="caratula">Carátula (opcional)</label>
+          <input id="caratula" type="text" placeholder="Ej.: Pérez, Juan c/ Empresa X S.R.L. s/ Despido" />
+
+          <label for="demanda">Demanda o descripción del caso</label>
+          <textarea id="demanda" placeholder="Pegá aquí el texto de la demanda o un resumen de los hechos, reclamos y rubros..."></textarea>
+
+          <div class="chips">
+            <span class="chip">Laboral</span>
+            <span class="chip">Civil</span>
+            <span class="chip">Comercial</span>
+            <span class="chip">Daños y perjuicios</span>
+            <span class="chip">Incumplimiento contractual</span>
+            <span class="chip">Multas / indemnizaciones</span>
+          </div>
+
+          <button class="btn-primary" id="btnAnalizar">Generar informe simulado</button>
+          <div class="note">
+            Esta demo no usa jurisprudencia real: simula el tipo de informe que generaría el sistema una vez conectado a una base de sentencias.
+          </div>
+        </section>
+
+        <!-- LADO DERECHO: INFORME -->
+        <section class="card">
+          <h2>2. Informe de riesgo (demo)</h2>
+          <small id="infoHeader">Cargá un caso para ver un informe simulado.</small>
+
+          <!-- Resumen ejecutivo -->
+          <div id="summaryBlock" style="display:none; margin-top:0.75rem;">
+            <div id="riskBadge" class="badge-risk risk-medio">
+              <span class="dot"></span>
+              <span id="riskLabel">Riesgo MEDIO</span>
+            </div>
+            <div class="note" id="riskComment"></div>
+
+            <div class="summary-grid">
+              <div class="summary-item">
+                <span>Prob. parte actora logre algo</span>
+                <strong id="probActor"></strong>
+                <small>En el escenario actual</small>
+              </div>
+              <div class="summary-item">
+                <span>Prob. rechazo total</span>
+                <strong id="probRechazo"></strong>
+                <small>Rechazo completo del reclamo</small>
+              </div>
+              <div class="summary-item">
+                <span>Rango condena esperable</span>
+                <strong id="rangoCondena"></strong>
+                <small>mín – central – máx (simulado)</small>
+              </div>
+            </div>
+          </div>
+
+          <!-- Gráfico de prob. global -->
+          <div id="globalChartBlock" style="display:none; margin-top:1rem;">
+            <div class="section-title">Resultado global esperado</div>
+            <div class="section-subtitle">Distribución de probabilidades entre aceptación, rechazo y resultado intermedio.</div>
+            <canvas id="globalChart" height="130"></canvas>
+          </div>
+
+          <!-- Comparativa por juzgado -->
+          <div id="juzgadosBlock" style="display:none; margin-top:1rem;">
+            <div class="section-title">Comparativa entre juzgados (simulada)</div>
+            <div class="section-subtitle">Cómo variaría este caso si recayese en otros juzgados de la jurisdicción.</div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Juzgado</th>
+                    <th>Prob. parte actora</th>
+                    <th>Prob. rechazo</th>
+                    <th>Condena media</th>
+                  </tr>
+                </thead>
+                <tbody id="juzgadosTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Análisis por rubro -->
+          <div id="rubrosBlock" style="display:none; margin-top:1rem;">
+            <div class="section-title">Análisis por rubro reclamado (ejemplo laboral)</div>
+            <div class="section-subtitle">Probabilidad de prosperar por rubro según patrones históricos simulados.</div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Rubro</th>
+                    <th>Reclamado</th>
+                    <th>Prob. caso</th>
+                    <th>Prob. juzgado</th>
+                    <th>Monto probable</th>
+                  </tr>
+                </thead>
+                <tbody id="rubrosTableBody"></tbody>
+              </table>
+            </div>
+            <canvas id="rubrosChart" height="150" style="margin-top:0.5rem;"></canvas>
+          </div>
+
+          <!-- Casos similares -->
+          <div id="casosBlock" style="display:none; margin-top:1rem;">
+            <div class="section-title">Casos similares (simulados)</div>
+            <div class="section-subtitle">Ejemplos de sentencias que el modelo tomaría como referencia en una versión real.</div>
+            <div class="cases-list" id="casosList"></div>
+          </div>
+
+          <!-- Estrategia sugerida -->
+          <div id="estrategiaBlock" style="display:none; margin-top:1rem;">
+            <div class="section-title">Estrategia sugerida para el cliente</div>
+            <div class="section-subtitle">Recomendaciones cualitativas según el rol elegido (actor / demandado).</div>
+            <p id="estrategiaTexto" style="font-size:0.8rem; color:#e5e7eb;"></p>
+          </div>
+
+          <div id="notaFinal" class="note" style="display:none;">
+            Este informe es una maqueta. En una versión real, cada número se calcularía a partir de la jurisprudencia del juzgado y del fuero correspondiente (laboral, civil, comercial, etc.), y se podría exportar a PDF/Word con todos estos apartados.
+          </div>
+        </section>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    let modoConJuzgado = false;
+    let globalChartInstance = null;
+    let rubrosChartInstance = null;
+
+    const btnSin = document.getElementById("btnSinJuzgado");
+    const btnCon = document.getElementById("btnConJuzgado");
+    const juzgadoSelect = document.getElementById("juzgadoSelect");
+    const btnAnalizar = document.getElementById("btnAnalizar");
+    const infoHeader = document.getElementById("infoHeader");
+    const btnDemoIntro = document.getElementById("btnDemoIntro");
+
+    // Scroll suave a la demo desde la intro
+    btnDemoIntro.addEventListener("click", () => {
+      const demoSection = document.getElementById("demo");
+      if (demoSection) {
+        demoSection.scrollIntoView({ behavior: "smooth" });
+      }
+    });
+
+    btnSin.addEventListener("click", () => {
+      modoConJuzgado = false;
+      btnSin.classList.add("active");
+      btnCon.classList.remove("active");
+      juzgadoSelect.disabled = true;
+      infoHeader.textContent = "Modo SIN juzgado: el sistema simula cómo podría comportarse el caso en distintos juzgados.";
+    });
+
+    btnCon.addEventListener("click", () => {
+      modoConJuzgado = true;
+      btnCon.classList.add("active");
+      btnSin.classList.remove("active");
+      juzgadoSelect.disabled = false;
+      infoHeader.textContent = "Modo CON juzgado: el informe se centra en un juzgado específico (simulado).";
+    });
+
+    // Datos simulados para la demo
+    function getFakeAnalysisData(rol, juzgado) {
+      // Ajuste leve de probabilidades según rol
+      const base = {
+        probActor: rol === "actor" ? 0.82 : 0.78,
+        probRechazo: rol === "actor" ? 0.10 : 0.14,
+        probMixto: 0.08,
+        montoMin: 2800000,
+        montoCentral: 5200000,
+        montoMax: 8800000,
+        riesgo: rol === "demandado" ? "ALTO" : "MEDIO"
+      };
+
+      const juzgadosComparativa = [
+        { id: "JL1", nombre: "Juzgado Laboral N° 1", probActor: 0.78, probRechazo: 0.12, condenaMedia: 5500000 },
+        { id: "JL2", nombre: "Juzgado Laboral N° 2", probActor: 0.82, probRechazo: 0.09, condenaMedia: 5800000 },
+        { id: "JL3", nombre: "Juzgado Laboral N° 3", probActor: 0.70, probRechazo: 0.20, condenaMedia: 4700000 },
+        { id: "JL4", nombre: "Juzgado Laboral N° 4", probActor: 0.75, probRechazo: 0.15, condenaMedia: 5100000 }
+      ];
+
+      const rubros = [
+        { nombre: "Antigüedad", reclamado: true, probCaso: 0.95, probJuzgado: 0.93, montoProbable: 1900000 },
+        { nombre: "Preaviso", reclamado: true, probCaso: 0.88, probJuzgado: 0.85, montoProbable: 450000 },
+        { nombre: "Integración mes despido", reclamado: true, probCaso: 0.76, probJuzgado: 0.70, montoProbable: 230000 },
+        { nombre: "Vacaciones proporcionales", reclamado: true, probCaso: 0.90, probJuzgado: 0.89, montoProbable: 180000 },
+        { nombre: "SAC / Aguinaldo", reclamado: true, probCaso: 0.87, probJuzgado: 0.84, montoProbable: 130000 },
+        { nombre: "Multa art. 80 LCT", reclamado: true, probCaso: 0.72, probJuzgado: 0.65, montoProbable: 280000 },
+        { nombre: "Multa Ley 25.323", reclamado: true, probCaso: 0.60, probJuzgado: 0.58, montoProbable: 210000 },
+        { nombre: "Daño moral", reclamado: true, probCaso: 0.35, probJuzgado: 0.30, montoProbable: 280000 }
+      ];
+
+      const casosSimilares = [
+        {
+          caratula: "Pérez c/ Constructora del Valle S.R.L. s/ Despido",
+          juzgado: "JL1 – Neuquén",
+          anio: 2022,
+          resumen: "Conflicto laboral por despido indirecto y registración deficiente; se reconocen indemnizaciones básicas y multas.",
+          similitud: 0.88,
+          rubros: ["Antigüedad", "Art. 80", "Ley 25.323"]
+        },
+        {
+          caratula: "García c/ Servicios Patagónicos S.A. s/ Despido",
+          juzgado: "JL2 – Neuquén",
+          anio: 2021,
+          resumen: "Reclamo por despido controvertido con diferencias salariales; prospera parcialmente el reclamo, se rechaza daño moral.",
+          similitud: 0.79,
+          rubros: ["Preaviso", "Diferencias salariales", "Daño moral"]
+        },
+        {
+          caratula: "Rojas c/ Logística Andina SRL s/ Despido",
+          juzgado: "JL3 – Neuquén",
+          anio: 2019,
+          resumen: "Intimación previa por irregularidades y posterior despido indirecto; se concede art. 80 y parte de los rubros básicos.",
+          similitud: 0.74,
+          rubros: ["Despido indirecto", "Art. 80"]
+        }
+      ];
+
+      let estrategiaTexto;
+      if (rol === "demandado") {
+        estrategiaTexto = "Para la parte demandada, el escenario simulado muestra un nivel de riesgo relevante: en la mayoría de los casos comparables hubo algún tipo de condena económica. En un contexto laboral típico, resulta clave reforzar la prueba documental (contratos, recibos, comunicaciones formales, entrega de certificados, etc.) y evaluar una estrategia de negociación temprana si la prueba no es claramente favorable. En otros fueros (civil, comercial), el mismo enfoque se traslada a contratos, mails, facturas y todo respaldo objetivo del cumplimiento.";
+      } else {
+        estrategiaTexto = "Para la parte actora, el modelo indica un escenario estadísticamente favorable, sobre todo en lo que hace a rubros básicos e incumplimientos formales. Es importante acompañar la mayor cantidad posible de prueba documental y testimonial que confirme los hechos alegados, y fundamentar de manera específica cualquier reclamo de daño moral u otros rubros de reconocimiento más restrictivo. El informe sirve como guía para priorizar qué puntos sostener con mayor fuerza y dónde puede haber mayor margen de negociación.";
+      }
+
+      return { base, juzgadosComparativa, rubros, casosSimilares, estrategiaTexto };
+    }
+
+    function formatCurrency(num) {
+      return num.toLocaleString("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
+    }
+
+    function renderReport() {
+      const rol = document.getElementById("rol").value;
+      const juzgado = document.getElementById("juzgadoSelect").value;
+      const demandaTxt = document.getElementById("demanda").value.trim();
+
+      if (!demandaTxt) {
+        alert("Pegá al menos un resumen de la demanda o del conflicto para generar el informe simulado.");
+        return;
+      }
+
+      const data = getFakeAnalysisData(rol, juzgado);
+      const { base, juzgadosComparativa, rubros, casosSimilares, estrategiaTexto } = data;
+
+      // Mostrar bloques
+      document.getElementById("summaryBlock").style.display = "block";
+      document.getElementById("globalChartBlock").style.display = "block";
+      document.getElementById("juzgadosBlock").style.display = "block";
+      document.getElementById("rubrosBlock").style.display = "block";
+      document.getElementById("casosBlock").style.display = "block";
+      document.getElementById("estrategiaBlock").style.display = "block";
+      document.getElementById("notaFinal").style.display = "block";
+
+      // Semáforo de riesgo
+      const riskBadge = document.getElementById("riskBadge");
+      riskBadge.classList.remove("risk-medio", "risk-alto");
+      let label = "";
+      let comment = "";
+      if (base.riesgo === "ALTO") {
+        riskBadge.classList.add("risk-alto");
+        label = "Riesgo ALTO";
+        comment = "El modelo simulado identifica un escenario estadísticamente desfavorable para la parte demandada: en la mayoría de los casos similares hubo algún nivel de condena económica.";
+      } else if (base.riesgo === "MEDIO") {
+        riskBadge.classList.add("risk-medio");
+        label = "Riesgo MEDIO";
+        comment = "El escenario presenta riesgos relevantes pero con margen razonable para defensa y negociación, dependiendo de la calidad de la prueba que se logre incorporar.";
+      } else {
+        label = "Riesgo BAJO";
+        comment = "El modelo sugiere un escenario relativamente favorable, con menor probabilidad de una condena significativa.";
+      }
+      document.getElementById("riskLabel").textContent = label;
+      document.getElementById("riskComment").textContent = comment;
+
+      // Indicadores clave
+      document.getElementById("probActor").textContent = (base.probActor * 100).toFixed(0) + "%";
+      document.getElementById("probRechazo").textContent = (base.probRechazo * 100).toFixed(0) + "%";
+      document.getElementById("rangoCondena").textContent =
+        formatCurrency(base.montoMin) + " – " +
+        formatCurrency(base.montoCentral) + " – " +
+        formatCurrency(base.montoMax);
+
+      // Gráfico global
+      const globalCtx = document.getElementById("globalChart").getContext("2d");
+      if (globalChartInstance) globalChartInstance.destroy();
+      globalChartInstance = new Chart(globalCtx, {
+        type: "bar",
+        data: {
+          labels: ["Parte actora logra algo", "Rechazo total", "Resultado intermedio"],
+          datasets: [{
+            label: "Probabilidad simulada",
+            data: [
+              base.probActor * 100,
+              base.probRechazo * 100,
+              base.probMixto * 100
+            ]
+          }]
+        },
+        options: {
+          plugins: { legend: { display: false } },
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => v + "%" } }
+          }
+        }
+      });
+
+      // Tabla comparativa de juzgados
+      const tbodyJ = document.getElementById("juzgadosTableBody");
+      tbodyJ.innerHTML = "";
+      juzgadosComparativa.forEach(j => {
+        const tr = document.createElement("tr");
+        const probActor = (j.probActor * 100).toFixed(0) + "%";
+        const probRechazo = (j.probRechazo * 100).toFixed(0) + "%";
+        tr.innerHTML = `
+          <td>${j.nombre}</td>
+          <td>${probActor}</td>
+          <td>${probRechazo}</td>
+          <td>${formatCurrency(j.condenaMedia)}</td>
+        `;
+        tbodyJ.appendChild(tr);
+      });
+
+      // Tabla por rubros (ejemplo laboral)
+      const tbodyR = document.getElementById("rubrosTableBody");
+      tbodyR.innerHTML = "";
+      rubros.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.nombre}</td>
+          <td>${r.reclamado ? "<span class='tag'>Sí</span>" : "<span class='tag'>No</span>"}</td>
+          <td>${(r.probCaso * 100).toFixed(0)}%</td>
+          <td>${(r.probJuzgado * 100).toFixed(0)}%</td>
+          <td>${formatCurrency(r.montoProbable)}</td>
+        `;
+        tbodyR.appendChild(tr);
+      });
+
+      // Gráfico de rubros
+      const rubrosCtx = document.getElementById("rubrosChart").getContext("2d");
+      if (rubrosChartInstance) rubrosChartInstance.destroy();
+      rubrosChartInstance = new Chart(rubrosCtx, {
+        type: "bar",
+        data: {
+          labels: rubros.map(r => r.nombre),
+          datasets: [
+            {
+              label: "Prob. en este caso",
+              data: rubros.map(r => r.probCaso * 100)
+            },
+            {
+              label: "Prob. hist. juzgado (sim.)",
+              data: rubros.map(r => r.probJuzgado * 100)
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          scales: {
+            y: { beginAtZero: true, ticks: { callback: v => v + "%" } }
+          }
+        }
+      });
+
+      // Casos similares
+      const casosList = document.getElementById("casosList");
+      casosList.innerHTML = "";
+      casosSimilares.forEach(c => {
+        const div = document.createElement("div");
+        div.className = "case-card";
+        div.innerHTML = `
+          <h4>${c.caratula}</h4>
+          <p><span class="pill-soft">${c.juzgado} · ${c.anio}</span> · Similitud: <span class="highlight">${(c.similitud*100).toFixed(0)}%</span></p>
+          <p>${c.resumen}</p>
+          <div class="chips-inline">
+            ${c.rubros.map(r => `<span>${r}</span>`).join("")}
+          </div>
+        `;
+        casosList.appendChild(div);
+      });
+
+      // Estrategia sugerida
+      document.getElementById("estrategiaTexto").textContent = estrategiaTexto;
+    }
+
+    btnAnalizar.addEventListener("click", renderReport);
+  </script>
+</body>
+</html>
